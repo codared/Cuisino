@@ -44,12 +44,21 @@ const HomeScreen = () => {
       try {
         setIsWakingUp(true);
 
-        // Use fetchWithRetry for each fetch call
+        // An account with no id yet has no recommendation history. Skip the
+        // call instead of requesting /recommend/undefined; an empty list is
+        // what the service returns for an unknown id, and the fallback below
+        // already handles that.
+        const recommendRequest = userId
+          ? fetchWithRetry(
+              `https://cuisino-knn-service.onrender.com/recommend/${encodeURIComponent(
+                userId
+              )}`
+            )
+          : Promise.resolve({ recommended_meals: [] });
+
         const [t, r, mealsRes] = await Promise.all([
           fetchWithRetry(`${API_BASE}/meals/trending`),
-          fetchWithRetry(
-            `https://cuisino-knn-service.onrender.com/recommend/${userId}`
-          ),
+          recommendRequest,
           fetchWithRetry(`${API_BASE}/meals`),
         ]);
 
@@ -89,7 +98,7 @@ const HomeScreen = () => {
     };
 
     fetchAll();
-  }, []);
+  }, [userId]);
 
   const mapCafeteriaName = (meal) => {
     const match = cafeterias.find((c) => c.id === meal.cafeteria_id);

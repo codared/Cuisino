@@ -144,6 +144,7 @@ app.post("/register", async (req, res) => {
     res.json({
       token,
       user: {
+        userId: user._id.toString(),
         email: user.email,
         name: user.name,
         phone: user.phone,
@@ -208,6 +209,7 @@ app.post("/login", async (req, res) => {
     res.json({
       token,
       user: {
+        userId: user._id.toString(),
         email: user.email,
         name: user.name,
         isAdmin: user.isAdmin,

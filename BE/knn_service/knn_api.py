@@ -120,17 +120,33 @@ def retrain():
     load_data()
     return {"message": "Model retrained successfully"}
 
+def resolve_dataset_user_id(user_id: str):
+    """Match the id the app sends to a row in the user-item matrix.
+
+    Training ids are strings such as user_1. Account ids are MongoDB ObjectId
+    strings. There is no crosswalk between those two, so only an exact string
+    match counts as the same person. Anyone else is unknown and keeps the
+    existing empty-list path.
+    """
+    candidate = str(user_id).strip()
+    for label in pivot.index:
+        if str(label) == candidate:
+            return label
+    return None
+
+
 # ✅ Recommend meals
 @app.get("/recommend/{user_id}")
 def recommend(user_id: str):
-    if user_id not in pivot.index:
+    resolved_user_id = resolve_dataset_user_id(user_id)
+    if resolved_user_id is None:
         return {"recommended_meals": []}
 
-    distances, indices = model.kneighbors([pivot.loc[user_id]])
+    distances, indices = model.kneighbors([pivot.loc[resolved_user_id]])
     similar_users = pivot.index[indices[0][1:]]  # Exclude self
 
     similar_orders = orders[orders["user_id"].isin(similar_users)]
-    user_meals = set(orders[orders["user_id"] == user_id]["meal_id"])
+    user_meals = set(orders[orders["user_id"] == resolved_user_id]["meal_id"])
     recommendations = set(similar_orders["meal_id"]) - user_meals
 
     if not recommendations:
