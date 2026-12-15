@@ -87,7 +87,11 @@ export default function AuthScreen({ navigation }) {
       const data = await res.json();
       if (!res.ok) return Alert.alert("❌ Error", data.error || "Failed");
 
-      setUser({ ...data.user, token: data.token });
+      setUser({
+        ...data.user,
+        userId: data.user?.userId,
+        token: data.token,
+      });
       navigation.replace("Main");
     } catch (err) {
       console.error(err);
